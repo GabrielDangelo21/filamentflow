@@ -1,7 +1,8 @@
 import { useState, useMemo } from 'react';
-import { getCategories, getAveragePricePerGram } from '../services/storage';
-import { usePriceSettings, calcularPreco } from '../utils/pricing';
+import { getCategories, getAveragePricePerGram, getCustosAcessorios, getExtrasVenda } from '../services/storage';
+import { usePriceSettings, calcularPreco, calcularExtras } from '../utils/pricing';
 import ResumoPreco from '../components/ResumoPreco';
+import ExtrasVenda from '../components/ExtrasVenda';
 import CustomSelect from '../components/CustomSelect';
 import MaskedNumberInput from '../components/MaskedNumberInput';
 
@@ -40,6 +41,15 @@ export default function Estimativa() {
   const [gramas,    setGramas]    = useState(0);
   const [precoKg,   setPrecoKg]   = useState('');   // vazio = usar o preço dos Pedidos
 
+  // Peças e acessórios gastos em cada peça (argola, saquinho...), como no Orçamento de venda.
+  // Só os acessórios marcados como "Extra de venda" na aba Acessórios.
+  const [custosAcessorios] = useState(() => {
+    const marcados = new Set(getExtrasVenda());
+    return getCustosAcessorios().filter(c => marcados.has(c.name));
+  });
+  const [pecas,     setPecas]     = useState(1);
+  const [extras,    setExtras]    = useState([]);
+
   // Preço médio por grama dos Pedidos: geral e por categoria (só categorias com compras)
   const precos = useMemo(() => {
     const porCategoria = getCategories()
@@ -60,6 +70,8 @@ export default function Estimativa() {
     setGramas(0);
     setTipo(tipoInicial);
     setPrecoKg('');
+    setPecas(1);
+    setExtras([]);
   };
 
   const ppgPedidos = tipo
@@ -71,7 +83,8 @@ export default function Estimativa() {
   const totalTime = Math.floor(toNum(dias)) * 24 * 60 + Math.floor(toNum(horas)) * 60 + Math.floor(toNum(minutos));
   const totalWeight = toNum(gramas);
 
-  const calc = calcularPreco({ materialCost: totalWeight * ppg, totalTime, placas: numPlacas }, settings);
+  const extrasCalc = calcularExtras(extras, pecas, custosAcessorios);
+  const calc = calcularPreco({ materialCost: totalWeight * ppg, totalTime, placas: numPlacas, extrasCost: extrasCalc.total }, settings);
 
   const tipoOptions = [
     { value: '', label: `Média de todas as compras${precos.geral > 0 ? ` — ${fmtPpk(precos.geral)}` : ''}` },
@@ -174,6 +187,13 @@ export default function Estimativa() {
             <span>{numPlacas} placa{numPlacas !== 1 ? 's' : ''}</span>
             <span>{totalWeight.toFixed(2).replace('.', ',')}g · {fmtDur(totalTime)}</span>
           </>}
+          entradas={
+            <ExtrasVenda
+              pecas={pecas} setPecas={setPecas}
+              extras={extras} setExtras={setExtras}
+              custos={custosAcessorios} calculo={extrasCalc}
+            />
+          }
         />
       </div>
     </div>
