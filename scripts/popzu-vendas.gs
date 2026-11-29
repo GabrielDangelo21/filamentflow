@@ -751,6 +751,9 @@ var CUSTOS_INICIAIS = {
   "Luna": [4.3, 9],
   "Derp Dragon": [5.13, 10.87],
   "The Elemental Dragon": [null, 5.25],
+  "Virgin Mary": [3.93, 8.22],
+  "Jesus Christ": [3.91, 8],
+  "Santa Claus": [9.46, 20.35],
   // Sabre Design (Natal) — preço único
   "Kerstboomhanger": [0.74, null],
   "Kerstklokje": [1.15, null],
@@ -793,7 +796,14 @@ var NOVOS_PRODUTOS = [
   { nome: 'Hinata Hyuga (Naruto)', depois: 'Rock Lee (Naruto)', preco: 18, custo: 7.99, codigo: 'naruto-hinata' },
   { nome: 'Madara Uchiha (Naruto)', depois: 'Hinata Hyuga (Naruto)', preco: 22, custo: 10.81, codigo: 'naruto-madara' },
   { nome: 'Minato Namikaze (Naruto)', depois: 'Madara Uchiha (Naruto)', preco: 22, custo: 10.20, codigo: 'naruto-minato' },
-  { nome: 'Darth Vader (Star Wars)', depois: 'Stormtrooper (1ª Ordem) (Star Wars)', preco: 18, custo: 8.03, codigo: 'star-wars-darth-vader' }
+  { nome: 'Darth Vader (Star Wars)', depois: 'Stormtrooper (1ª Ordem) (Star Wars)', preco: 18, custo: 8.03, codigo: 'star-wars-darth-vader' },
+  // 26/11/2026
+  { nome: 'Ichigo Kurosaki (Bleach)', depois: 'Sung Jin-Woo (Solo Leveling)', preco: 22, custo: 9.04, codigo: 'bleach-ichigo-kurosaki' },
+  // 29/11/2026: Site Popzu (Originais do Whale, coleção Geloof & traditie). Preço SEM IVA; preco/custo = Pequeno (70%),
+  // precoGrande/custoGrande = Grande (100%). Sem código: figuras do site são impressas por encomenda, sem linha no Estoque.
+  { nome: 'Virgin Mary', origem: 'Site Popzu', depois: 'The Elemental Dragon', preco: 9, precoGrande: 18, custo: 3.93, custoGrande: 8.22 },
+  { nome: 'Jesus Christ', origem: 'Site Popzu', depois: 'Virgin Mary', preco: 9, precoGrande: 18, custo: 3.91, custoGrande: 8.00 },
+  { nome: 'Santa Claus', origem: 'Site Popzu', depois: 'Jesus Christ', preco: 22, precoGrande: 45, custo: 9.46, custoGrande: 20.35 }
 ];
 
 function adicionarProdutos_(prod, est) {
@@ -803,10 +813,11 @@ function adicionarProdutos_(prod, est) {
       var r = linhaDe_(prod, 1, np.depois);
       if (r < 0) r = prod.getLastRow();
       prod.insertRowAfter(r);
-      prod.getRange(r + 1, 1, 1, PROD_CUSTO_GRANDE).setValues([[np.nome, 'Personagens', np.preco, '', np.custo, '']]);
+      prod.getRange(r + 1, 1, 1, PROD_CUSTO_GRANDE).setValues([[np.nome, np.origem || 'Personagens', np.preco,
+        np.precoGrande || '', np.custo, np.custoGrande || '']]);
       feitos.push(np.nome);
     }
-    if (est && linhaDe_(est, 2, np.nome) < 0) {
+    if (est && np.codigo && linhaDe_(est, 2, np.nome) < 0) {
       var e = linhaDe_(est, 2, np.depois);
       if (e < 0) e = est.getLastRow();
       est.insertRowAfter(e);
@@ -913,7 +924,10 @@ var SITE_70 = {
   "Super Nova": [4.57, 11, 9.41, 22],
   "Luna": [4.3, 10, 9, 22],
   "Derp Dragon": [5.13, 11, 10.87, 27],
-  "The Elemental Dragon": [null, null, 5.25, 14]
+  "The Elemental Dragon": [null, null, 5.25, 14],
+  "Virgin Mary": [3.93, 9, 8.22, 18],
+  "Jesus Christ": [3.91, 9, 8, 18],
+  "Santa Claus": [9.46, 22, 20.35, 45]
 };
 
 function atualizarSite70() {
