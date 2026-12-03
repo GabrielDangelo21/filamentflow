@@ -217,7 +217,7 @@ export default function Vendas() {
       </div>
 
       <div className="glass-panel">
-        <table className="data-table">
+        <table className="data-table tabela-vendas">
           <thead>
             <tr>
               <th>Data</th>
@@ -247,7 +247,7 @@ export default function Vendas() {
                   <td>{popzu ? badge(`Popzu · ${v.origem || '—'}`, '#EC4899')
                     : v.marca ? badge(v.marca, corMarca(v.marca))
                     : badge('App', '#00F0FF')}</td>
-                  <td style={{ fontWeight: 600, minWidth: (v.itens || []).length ? '16rem' : undefined }}>
+                  <td style={{ fontWeight: 600, minWidth: (v.itens || []).length ? '13rem' : undefined }}>
                     {v.description}
                     {(v.itens || []).length > 0 && (
                       <ul style={{ margin: '0.25rem 0 0', paddingLeft: '1rem', fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 400 }}>
@@ -283,26 +283,24 @@ export default function Vendas() {
                     {l === null ? '—' : fmtEur(l)}
                     {l !== null && (Number(v.envioCobrado) > 0 || Number(v.envioPago) > 0 || Number(v.taxaPagamento) > 0) && (
                       <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 400, whiteSpace: 'nowrap' }}>
-                        {[
-                          (Number(v.envioCobrado) > 0 || Number(v.envioPago) > 0) ? `envio ${fmtEur(getResultadoEnvio(v))}` : null,
-                          Number(v.taxaPagamento) > 0 ? `taxa −${fmtEur(v.taxaPagamento)}` : null,
-                        ].filter(Boolean).join(' · ')}
+                        {(Number(v.envioCobrado) > 0 || Number(v.envioPago) > 0) && <div>envio {fmtEur(getResultadoEnvio(v))}</div>}
+                        {Number(v.taxaPagamento) > 0 && <div>taxa −{fmtEur(v.taxaPagamento)}</div>}
                       </div>
                     )}
                   </td>
                   <td>
                     {popzu ? (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: '0.3rem' }}>
                         <button className="btn btn-secondary" style={btnPeq} onClick={() => setCustoDe(v)}
                           title="Definir o custo escolhendo impressões ou digitando o valor">
                           {temCusto(v) ? 'Custo' : '+ Custo'}
                         </button>
-                        <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }} title="Data, produto, preço e cliente vêm da planilha: edite lá e sincronize">
+                        <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', textAlign: 'center' }} title="Data, produto, preço e cliente vêm da planilha: edite lá e sincronize">
                           resto na planilha
                         </span>
                       </div>
                     ) : (
-                      <div style={{ display: 'flex', gap: '0.5rem' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: '0.3rem' }}>
                         <button className="btn btn-secondary" style={btnPeq} onClick={() => setEditando(v)}>Editar</button>
                         <button className="btn btn-danger" style={btnPeq} onClick={() => excluir(v)}>Excluir</button>
                       </div>

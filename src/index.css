@@ -373,6 +373,9 @@ body {
    referência das container queries das grades de dentro dele */
 .modal-content, .modal-caixa { container-type: inline-size; }
 
+/* Tabela de Vendas: colunas mais justas para as ações caberem sem rolar */
+.data-table.tabela-vendas th, .data-table.tabela-vendas td { padding-left: 0.6rem; padding-right: 0.6rem; }
+
 /* Itens de uma venda: nome, detalhe, preço e botão de tirar */
 .venda-item { display: grid; grid-template-columns: 1fr 1.4fr 7rem auto; gap: 0.5rem; align-items: center; }
 @container (max-width: 520px) {
