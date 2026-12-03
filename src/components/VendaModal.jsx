@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import MaskedNumberInput from './MaskedNumberInput';
 import { saveSale, getMarcasVenda, getIvaDaMarca, getItensVendidos, taxaPaypal, PAYPAL_FIXO, PAYPAL_PCT } from '../services/storage';
 import Portal from './Portal';
@@ -60,6 +60,7 @@ export default function VendaModal({ venda, onClose, onSaved }) {
   // Taxa digitada à mão: deixa de ser recalculada
   const [taxaManual, setTaxaManual] = useState(editando && venda?.pagamento === 'paypal');
   const [erro, setErro] = useState('');
+  const focarItem = useRef(null); // índice do item novo que recebe o cursor
 
   // Recalcula a taxa do PayPal quando preço, envio ou pagamento mudam
   const comTaxa = (f) => {
@@ -93,7 +94,17 @@ export default function VendaModal({ venda, onClose, onSaved }) {
     });
     return comItens(f, itens);
   });
-  const addItem = () => setForm(f => ({ ...f, itens: [...f.itens, itemVazio()] }));
+  const addItem = () => {
+    focarItem.current = form.itens.length;
+    setForm(f => ({ ...f, itens: [...f.itens, itemVazio()] }));
+  };
+
+  // Depois de "+ Item", o cursor vai para o nome do item novo
+  useEffect(() => {
+    if (focarItem.current === null) return;
+    document.getElementById(`venda-item-nome-${focarItem.current}`)?.focus();
+    focarItem.current = null;
+  }, [form.itens.length]);
   const delItem = (idx) => setForm(f => comItens(f, f.itens.filter((_, i) => i !== idx)));
 
   const somaItens = arred(form.itens.reduce((s, i) => s + (Number(i.preco) || 0), 0));
@@ -181,7 +192,7 @@ export default function VendaModal({ venda, onClose, onSaved }) {
               <div style={{ display: 'grid', gap: '0.5rem', marginBottom: '0.5rem' }}>
                 {form.itens.map((it, idx) => (
                   <div key={idx} className="venda-item">
-                    <input className="form-input" list="venda-itens" value={it.nome} placeholder="Item (ex.: Kit básico)"
+                    <input id={`venda-item-nome-${idx}`} className="form-input" list="venda-itens" value={it.nome} placeholder="Item (ex.: Kit básico)"
                       aria-label={`Item ${idx + 1}`} onChange={e => mudarItem(idx, 'nome', e.target.value)} />
                     <input className="form-input" value={it.detalhe} placeholder="Detalhe (ex.: llama, pino, bola…)"
                       aria-label={`Detalhe do item ${idx + 1}`} onChange={e => mudarItem(idx, 'detalhe', e.target.value)} />
