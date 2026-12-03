@@ -443,7 +443,7 @@ export const reorderProximas = (list) => saveToStorage(STORAGE_KEYS.PROXIMAS, li
 
 // --- VENDAS ---
 // Each sale: { id, date, client, description, printIds, materialCost, costTotal,
-//              suggestedPrice, finalPrice (com IVA), vatPct, notes, createdAt }
+//              suggestedPrice, finalPrice (preço do produto com IVA, sem o envio), vatPct, notes, createdAt }
 export const getSales = () => getFromStorage(STORAGE_KEYS.SALES);
 
 export const saveSale = (sale) => {
@@ -461,14 +461,61 @@ export const deleteSale = (id) => {
   saveToStorage(STORAGE_KEYS.SALES, getSales().filter(s => s.id !== id));
 };
 
-// Lucro de uma venda: preço final sem IVA menos o custo total gravado na venda.
+// Campos opcionais (desde 03/12/2026):
+//   marca           ex.: 'Nailmetry' (vazio = sem marca)
+//   itens           [{ nome, detalhe, preco }]: o que foi vendido (ex.: itens do kit)
+//   envioCobrado    frete pago pelo cliente (fora do finalPrice, que é só o produto)
+//   envioPago       frete que nós pagamos à transportadora
+//   pagamento       'paypal' | 'dinheiro' | 'transferencia' | 'outro' | ''
+//   taxaPagamento   taxa cobrada pelo meio de pagamento (PayPal)
+
+// Taxa do PayPal para vendas de bens e serviços: 0,35 € + 3,4% do total recebido.
+// Conferida com a fatura de teste de 1 € em 30/11/2026: taxa de 0,38 €.
+export const PAYPAL_FIXO = 0.35;
+export const PAYPAL_PCT = 3.4;
+export const taxaPaypal = (totalRecebido) =>
+  totalRecebido > 0 ? Math.round((PAYPAL_FIXO + totalRecebido * PAYPAL_PCT / 100) * 100) / 100 : 0;
+
+// Resultado do envio de uma venda: cobrado do cliente − pago à transportadora
+export const getResultadoEnvio = (sale) => (Number(sale.envioCobrado) || 0) - (Number(sale.envioPago) || 0);
+
+// Marcas já usadas nas vendas, mais as do estúdio
+export const getMarcasVenda = () => {
+  const usadas = getSales().map(s => (s.marca || '').trim()).filter(Boolean);
+  return [...new Set(['Nailmetry', 'DM Atelier', ...usadas])].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+};
+
+// IVA da última venda da mesma marca (para a próxima venda já vir com ele); null = nenhuma venda
+export const getIvaDaMarca = (marca) => {
+  const m = (marca || '').trim().toLowerCase();
+  if (!m) return null;
+  const ultima = getSales()
+    .filter(s => (s.marca || '').trim().toLowerCase() === m)
+    .sort((a, b) => (b.createdAt || b.date || '').localeCompare(a.createdAt || a.date || ''))[0];
+  return ultima ? Number(ultima.vatPct) || 0 : null;
+};
+
+// Itens já vendidos (nome → último preço), para sugerir na próxima venda
+export const getItensVendidos = () => {
+  const mapa = new Map();
+  getSales()
+    .slice()
+    .sort((a, b) => (a.createdAt || a.date || '').localeCompare(b.createdAt || b.date || ''))
+    .forEach(s => (s.itens || []).forEach(i => {
+      if (i.nome && i.nome.trim()) mapa.set(i.nome.trim(), Number(i.preco) || 0);
+    }));
+  return [...mapa.entries()].map(([nome, preco]) => ({ nome, preco }));
+};
+
+// Lucro de uma venda: preço do produto sem IVA menos o custo gravado na venda,
+// mais o resultado do envio (cobrado − pago) e menos a taxa de pagamento.
 // Vendas sem custo (ex.: importadas da Popzu) devolvem null e ficam fora do lucro.
 export const temCusto = (sale) => sale.costTotal !== null && sale.costTotal !== undefined;
 
 export const getSaleProfit = (sale) => {
   if (!temCusto(sale)) return null;
   const semIva = (Number(sale.finalPrice) || 0) / (1 + (Number(sale.vatPct) || 0) / 100);
-  return semIva - (Number(sale.costTotal) || 0);
+  return semIva - (Number(sale.costTotal) || 0) + getResultadoEnvio(sale) - (Number(sale.taxaPagamento) || 0);
 };
 
 // --- SINCRONIZAÇÃO POPZU (planilha Vendas_Popzu via Apps Script) ---

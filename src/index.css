@@ -373,6 +373,17 @@ body {
    referência das container queries das grades de dentro dele */
 .modal-content, .modal-caixa { container-type: inline-size; }
 
+/* Itens de uma venda: nome, detalhe, preço e botão de tirar */
+.venda-item { display: grid; grid-template-columns: 1fr 1.4fr 7rem auto; gap: 0.5rem; align-items: center; }
+@container (max-width: 520px) {
+  .venda-item { grid-template-columns: 1fr auto; grid-template-areas: "nome nome" "detalhe detalhe" "preco tirar"; }
+  .venda-item > :nth-child(1) { grid-area: nome; }
+  .venda-item > :nth-child(2) { grid-area: detalhe; }
+  .venda-item > :nth-child(3) { grid-area: preco; }
+  .venda-item > :nth-child(4) { grid-area: tirar; }
+  .venda-item + .venda-item { padding-top: 0.5rem; border-top: 1px solid rgba(255,255,255,0.06); }
+}
+
 @media (max-width: 768px) {
   .modal-caixa { padding: 1.25rem !important; }
 }

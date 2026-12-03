@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { getSales, deleteSale, getSaleProfit, temCusto, getPopzuConfig, savePopzuConfig, buscarVendasPopzu } from '../services/storage';
+import { getSales, deleteSale, getSaleProfit, getResultadoEnvio, temCusto, getPopzuConfig, savePopzuConfig, buscarVendasPopzu } from '../services/storage';
 import VendaModal from '../components/VendaModal';
 import CustoPopzuModal from '../components/CustoPopzuModal';
 import Portal from '../components/Portal';
@@ -28,6 +28,10 @@ const badge = (texto, cor) => (
     {texto}
   </span>
 );
+
+// Cor do selo de cada marca (as conhecidas com a cor delas)
+const CORES_MARCA = { nailmetry: '#C9AA83', 'dm atelier': '#A78BFA' };
+const corMarca = (m) => CORES_MARCA[(m || '').trim().toLowerCase()] || '#94A3B8';
 
 const lerVendas = () => getSales().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 
@@ -124,12 +128,22 @@ export default function Vendas() {
   }, []);
 
   const meses = [...new Set(vendas.map(v => (v.date || '').slice(0, 7)).filter(Boolean))].sort().reverse();
+  const marcas = [...new Set(vendas.filter(v => v.source !== 'popzu').map(v => (v.marca || '').trim()).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const daFonte = (v) => {
+    if (!fonte) return true;
+    if (fonte === 'popzu') return v.source === 'popzu';
+    if (v.source === 'popzu') return false;
+    if (fonte === 'app') return !(v.marca || '').trim();
+    return (v.marca || '').trim() === fonte.slice('marca:'.length);
+  };
   const lista = vendas
     .filter(v => !mes || (v.date || '').startsWith(mes))
-    .filter(v => !fonte || (fonte === 'popzu' ? v.source === 'popzu' : v.source !== 'popzu'));
+    .filter(daFonte);
 
   const comCusto = lista.filter(temCusto);
   const faturado = lista.reduce((s, v) => s + (Number(v.finalPrice) || 0), 0);
+  const envioCobrado = lista.reduce((s, v) => s + (Number(v.envioCobrado) || 0), 0);
   const custo    = comCusto.reduce((s, v) => s + (Number(v.costTotal) || 0), 0);
   const lucro    = comCusto.reduce((s, v) => s + getSaleProfit(v), 0);
   const semIva   = comCusto.reduce((s, v) => s + (Number(v.finalPrice) || 0) / (1 + (Number(v.vatPct) || 0) / 100), 0);
@@ -161,7 +175,8 @@ export default function Vendas() {
         <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap' }}>
           <select className="form-select" value={fonte} onChange={e => setFonte(e.target.value)} style={{ width: 'auto' }}>
             <option value="">Todas as origens</option>
-            <option value="app">App</option>
+            {marcas.map(m => <option key={m} value={`marca:${m}`}>{m}</option>)}
+            <option value="app">App sem marca</option>
             <option value="popzu">Popzu (planilha)</option>
           </select>
           <select className="form-select" value={mes} onChange={e => setMes(e.target.value)} style={{ width: 'auto' }}>
@@ -196,7 +211,7 @@ export default function Vendas() {
 
       <div className="kpi-grade kpi-grade-4" style={{ marginBottom: '2rem' }}>
         {card('VENDAS', lista.length, '#3B82F6', `${pecas} peça${pecas !== 1 ? 's' : ''}`)}
-        {card('FATURADO', fmtEur(faturado), '#00F0FF')}
+        {card('FATURADO', fmtEur(faturado), '#00F0FF', envioCobrado > 0 ? `produtos; + ${fmtEur(envioCobrado)} de envio` : null)}
         {card('CUSTO', fmtEur(custo), '#EF4444', `${comCusto.length} venda${comCusto.length !== 1 ? 's' : ''} com custo`)}
         {card(`LUCRO · ${margem.toFixed(1).replace('.', ',')}%`, fmtEur(lucro), lucro >= 0 ? '#10B981' : '#F87171', 'só vendas com custo')}
       </div>
@@ -229,9 +244,20 @@ export default function Vendas() {
               return (
                 <tr key={v.id}>
                   <td>{fmtDate(v.date)}</td>
-                  <td>{popzu ? badge(`Popzu · ${v.origem || '—'}`, '#EC4899') : badge('App', '#00F0FF')}</td>
-                  <td style={{ fontWeight: 600 }}>
+                  <td>{popzu ? badge(`Popzu · ${v.origem || '—'}`, '#EC4899')
+                    : v.marca ? badge(v.marca, corMarca(v.marca))
+                    : badge('App', '#00F0FF')}</td>
+                  <td style={{ fontWeight: 600, minWidth: (v.itens || []).length ? '16rem' : undefined }}>
                     {v.description}
+                    {(v.itens || []).length > 0 && (
+                      <ul style={{ margin: '0.25rem 0 0', paddingLeft: '1rem', fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 400 }}>
+                        {v.itens.map((i, idx) => (
+                          <li key={idx}>
+                            {i.nome}{i.detalhe ? `: ${i.detalhe}` : ''}{Number(i.preco) > 0 ? ` (${fmtEur(i.preco)})` : ''}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                     {v.notes && <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 400 }}>{v.notes}</div>}
                   </td>
                   <td>{v.client || '—'}</td>
@@ -249,9 +275,20 @@ export default function Vendas() {
                   </td>
                   <td style={{ fontWeight: 700 }}>
                     {v.semPreco ? <span style={{ color: '#F59E0B' }}>sem preço</span> : fmtEur(v.finalPrice)}
+                    {Number(v.envioCobrado) > 0 && (
+                      <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 400 }}>+ {fmtEur(v.envioCobrado)} de envio</div>
+                    )}
                   </td>
                   <td style={{ fontWeight: 700, color: l === null ? 'var(--text-muted)' : l >= 0 ? '#10B981' : '#F87171' }}>
                     {l === null ? '—' : fmtEur(l)}
+                    {l !== null && (Number(v.envioCobrado) > 0 || Number(v.envioPago) > 0 || Number(v.taxaPagamento) > 0) && (
+                      <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 400, whiteSpace: 'nowrap' }}>
+                        {[
+                          (Number(v.envioCobrado) > 0 || Number(v.envioPago) > 0) ? `envio ${fmtEur(getResultadoEnvio(v))}` : null,
+                          Number(v.taxaPagamento) > 0 ? `taxa −${fmtEur(v.taxaPagamento)}` : null,
+                        ].filter(Boolean).join(' · ')}
+                      </div>
+                    )}
                   </td>
                   <td>
                     {popzu ? (

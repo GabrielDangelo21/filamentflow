@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 
 const toRaw = (v) => Math.round((parseFloat(String(v).replace(',', '.')) || 0) * 100);
 
-const MaskedNumberInput = ({ value, onChange, prefix, className, style }) => {
+const MaskedNumberInput = ({ value, onChange, prefix, className, style, 'aria-label': ariaLabel }) => {
   const [raw, setRaw] = useState(() => toRaw(value));
   const lastExternal = useRef(value);
 
@@ -42,6 +42,7 @@ const MaskedNumberInput = ({ value, onChange, prefix, className, style }) => {
       )}
       <input
         type="text"
+        aria-label={ariaLabel}
         className={className}
         style={{ paddingLeft: prefix ? '2rem' : undefined, ...style }}
         value={display}
