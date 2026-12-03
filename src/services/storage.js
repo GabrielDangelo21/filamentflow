@@ -469,10 +469,10 @@ export const deleteSale = (id) => {
 //   pagamento       'paypal' | 'dinheiro' | 'transferencia' | 'outro' | ''
 //   taxaPagamento   taxa cobrada pelo meio de pagamento (PayPal)
 
-// Taxa do PayPal para vendas de bens e serviços: 0,35 € + 3,4% do total recebido.
-// Conferida com a fatura de teste de 1 € em 30/11/2026: taxa de 0,38 €.
+// Taxa do PayPal (conta da Espanha, pagamentos nacionais): 0,35 € + 2,9% do total recebido.
+// Conferida com duas cobranças reais: 1 € → 0,38 € (30/11/2026) e 80 € → 2,67 € (03/12/2026).
 export const PAYPAL_FIXO = 0.35;
-export const PAYPAL_PCT = 3.4;
+export const PAYPAL_PCT = 2.9;
 export const taxaPaypal = (totalRecebido) =>
   totalRecebido > 0 ? Math.round((PAYPAL_FIXO + totalRecebido * PAYPAL_PCT / 100) * 100) / 100 : 0;
 
