@@ -74,6 +74,12 @@ export default function VendaModal({ venda, onClose, onSaved }) {
     setForm(f => ({ ...f, marca, ...(iva !== null ? { vatPct: iva } : {}) }));
   };
 
+  // Com algum item com preço, o preço do produto passa a ser a soma dos itens
+  const comItens = (f, itens) => {
+    const soma = arred(itens.reduce((s, i) => s + (Number(i.preco) || 0), 0));
+    return comTaxa(soma > 0 ? { ...f, itens, finalPrice: soma } : { ...f, itens });
+  };
+
   const mudarItem = (idx, k, v) => setForm(f => {
     const itens = f.itens.map((it, i) => {
       if (i !== idx) return it;
@@ -85,10 +91,10 @@ export default function VendaModal({ venda, onClose, onSaved }) {
       }
       return novo;
     });
-    return { ...f, itens };
+    return comItens(f, itens);
   });
   const addItem = () => setForm(f => ({ ...f, itens: [...f.itens, itemVazio()] }));
-  const delItem = (idx) => setForm(f => ({ ...f, itens: f.itens.filter((_, i) => i !== idx) }));
+  const delItem = (idx) => setForm(f => comItens(f, f.itens.filter((_, i) => i !== idx)));
 
   const somaItens = arred(form.itens.reduce((s, i) => s + (Number(i.preco) || 0), 0));
   const itensComPreco = form.itens.some(i => Number(i.preco) > 0);
@@ -195,12 +201,12 @@ export default function VendaModal({ venda, onClose, onSaved }) {
               {itensComPreco && (
                 <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                   Soma dos itens: <strong style={{ color: 'var(--text-main)' }}>{fmtEur(somaItens)}</strong>
-                  {Math.abs(somaItens - preco) > 0.004 && (
+                  {Math.abs(somaItens - preco) > 0.004 ? (
                     <button type="button" onClick={() => set('finalPrice', somaItens)}
                       style={{ marginLeft: '0.5rem', background: 'none', border: 'none', color: '#00F0FF', cursor: 'pointer', fontSize: '0.8rem', textDecoration: 'underline', padding: 0 }}>
-                      usar como preço do produto
+                      voltar a usar como preço do produto
                     </button>
-                  )}
+                  ) : ', é o preço do produto'}
                 </span>
               )}
             </div>
