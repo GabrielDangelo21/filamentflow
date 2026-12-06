@@ -754,6 +754,8 @@ var CUSTOS_INICIAIS = {
   "Virgin Mary": [3.93, 8.22],
   "Jesus Christ": [3.91, 8],
   "Santa Claus": [9.46, 20.35],
+  "Saint Joseph": [3.9, 7.96],
+  "Gingerbread House": [12.6, 29.24],
   // Sabre Design (Natal) — preço único
   "Kerstboomhanger": [0.74, null],
   "Kerstklokje": [1.15, null],
@@ -805,7 +807,10 @@ var NOVOS_PRODUTOS = [
   // precoGrande/custoGrande = Grande (100%). Sem código: figuras do site são impressas por encomenda, sem linha no Estoque.
   { nome: 'Virgin Mary', origem: 'Site Popzu', depois: 'The Elemental Dragon', preco: 9, precoGrande: 18, custo: 3.93, custoGrande: 8.22 },
   { nome: 'Jesus Christ', origem: 'Site Popzu', depois: 'Virgin Mary', preco: 9, precoGrande: 18, custo: 3.91, custoGrande: 8.00 },
-  { nome: 'Santa Claus', origem: 'Site Popzu', depois: 'Jesus Christ', preco: 22, precoGrande: 45, custo: 9.46, custoGrande: 20.35 }
+  { nome: 'Santa Claus', origem: 'Site Popzu', depois: 'Jesus Christ', preco: 22, precoGrande: 45, custo: 9.46, custoGrande: 20.35 },
+  // 06/12/2026
+  { nome: 'Saint Joseph', origem: 'Site Popzu', depois: 'Santa Claus', preco: 9, precoGrande: 18, custo: 3.90, custoGrande: 7.96 },
+  { nome: 'Gingerbread House', origem: 'Site Popzu', depois: 'Saint Joseph', preco: 29, precoGrande: 64, custo: 12.60, custoGrande: 29.24 }
 ];
 
 function adicionarProdutos_(prod, est) {
@@ -929,7 +934,9 @@ var SITE_70 = {
   "The Elemental Dragon": [null, null, 5.25, 14],
   "Virgin Mary": [3.93, 9, 8.22, 18],
   "Jesus Christ": [3.91, 9, 8, 18],
-  "Santa Claus": [9.46, 22, 20.35, 45]
+  "Santa Claus": [9.46, 22, 20.35, 45],
+  "Saint Joseph": [3.9, 9, 7.96, 18],
+  "Gingerbread House": [12.6, 29, 29.24, 64]
 };
 
 function atualizarSite70() {
