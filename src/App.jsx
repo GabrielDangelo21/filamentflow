@@ -12,10 +12,9 @@ const PAGINAS = {
   proximas:    lazy(() => import('./pages/ProximasImpressoes')),
   orcamento:   lazy(() => import('./pages/Orcamento')),
   estimativa:  lazy(() => import('./pages/Estimativa')),
-  vendas:      lazy(() => import('./pages/Vendas')),
 };
 
-// A aba aberta fica no endereço (#estoque, #vendas…): recarregar mantém a aba e o "voltar" funciona
+// A aba aberta fica no endereço (#estoque, #orcamento…): recarregar mantém a aba e o "voltar" funciona
 const abaDoEndereco = () => {
   const aba = window.location.hash.replace(/^#\/?/, '');
   return PAGINAS[aba] ? aba : 'dashboard';

@@ -3,8 +3,6 @@ import { getPrints, getPrintCost, temCompraRegistrada, getSales, getCustosAcesso
 import { usePriceSettings, calcularPreco, calcularExtras } from '../utils/pricing';
 import ResumoPreco from '../components/ResumoPreco';
 import ExtrasVenda from '../components/ExtrasVenda';
-import VendaModal from '../components/VendaModal';
-import Portal from '../components/Portal';
 
 const fmtEur = (v) =>
   new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(v || 0);
@@ -56,9 +54,7 @@ export default function Orcamento() {
   const [selected, setSelected]       = useState(new Set());
   const [expanded, setExpanded]       = useState(new Set());
   const [settings, setSetting] = usePriceSettings();
-  const [vendidas, setVendidas]       = useState(lerVendidas);
-  const [novaVenda, setNovaVenda]     = useState(null);
-  const [mensagem, setMensagem]       = useState('');
+  const [vendidas]                   = useState(lerVendidas);
   // Peças vendidas e acessórios gastos em cada peça (ex.: 50 chaveiros × 1 argola + 1 saquinho)
   // Só os acessórios marcados como "Extra de venda" na aba Acessórios
   const [custosAcessorios]            = useState(() => {
@@ -68,7 +64,6 @@ export default function Orcamento() {
   const [pecas, setPecas]             = useState(1);
   const [extras, setExtras]           = useState([]);
 
-  const carregarVendidas = () => setVendidas(lerVendidas());
 
   // Lista: só os projetos com placa nos últimos 30 dias (mais 30 a cada "Carregar mais antigos"),
   // sem os já vendidos por inteiro; a busca procura em todas as impressões.
@@ -153,37 +148,6 @@ export default function Orcamento() {
     placas: selectedPrints.length,
     extrasCost: extrasCalc.total,
   }, settings);
-  const numPecas = Math.max(1, Math.round(Number(pecas) || 1));
-
-  const abrirVenda = () => {
-    const nomes = [...new Set(selectedPrints.map(p => p.project || p.description).filter(Boolean))];
-    setNovaVenda({
-      description:    nomes.join(' + '),
-      printIds:       selectedPrints.map(p => p.id),
-      materialCost:   calc.totalMaterial,
-      // Custo da venda = tudo menos a mão de obra (a mão de obra fica no lucro)
-      costTotal:      calc.totalCost - calc.totalLabor,
-      laborCost:      calc.totalLabor,
-      suggestedPrice: calc.sellingPrice,
-      vatPct:         settings.vat,
-      quantity:       numPecas,
-      // O que foi gasto em extras, com o custo unitário da época (fica gravado na venda)
-      extras:         extrasCalc.itens
-        .filter(i => i.quantidade > 0)
-        .map(({ name, porPeca, quantidade, custoUnit, total }) => ({ name, porPeca, quantidade, custoUnit, total })),
-      extrasCost:     extrasCalc.total,
-    });
-  };
-
-  const vendaSalva = () => {
-    setNovaVenda(null);
-    setSelected(new Set());
-    setPecas(1);
-    setExtras([]);
-    carregarVendidas();
-    setMensagem('✓ Venda registrada! Veja na aba Vendas.');
-    setTimeout(() => setMensagem(''), 3000);
-  };
 
   return (
     <div>
@@ -432,9 +396,9 @@ export default function Orcamento() {
             />
           }
           acoes={
-            <button className="btn btn-primary" onClick={abrirVenda} style={{ width: '100%', marginBottom: '0.75rem' }}>
-              🧾 Registrar venda
-            </button>
+            <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.75rem' }}>
+              As vendas agora ficam no CRM (Nailmetry e DM Atelier) e na planilha Vendas_Popzu.
+            </p>
           }
           aviso={placasSemPreco > 0 &&
             `⚠️ ${placasSemPreco} placa${placasSemPreco !== 1 ? 's' : ''} com material sem compra registrada nos Pedidos — o custo desse material entra como €0.`}
@@ -442,17 +406,6 @@ export default function Orcamento() {
 
       </div>
 
-      {novaVenda && (
-        <VendaModal venda={novaVenda} onClose={() => setNovaVenda(null)} onSaved={vendaSalva} />
-      )}
-
-      {mensagem && (
-        <Portal>
-        <div style={{ position: 'fixed', top: '20px', right: '20px', zIndex: 10000, background: 'var(--primary)', color: '#000', padding: '1rem 1.5rem', borderRadius: '0.5rem', fontWeight: 600, boxShadow: '0 4px 20px rgba(0,0,0,0.3)' }}>
-          {mensagem}
-        </div>
-        </Portal>
-      )}
     </div>
   );
 }

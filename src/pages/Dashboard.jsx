@@ -1,8 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
-import { getAllFilamentsWithStock, getUnifiedOrders, getPrints, exportBackup, importBackup, validarBackup, getSales, getSaleProfit, getChavesCorrompidas, getUltimoBackup, registrarBackupFeito, temDadosGuardados, getSkusRepetidos, removerSkusRepetidos } from '../services/storage';
+import { getAllFilamentsWithStock, getUnifiedOrders, getPrints, exportBackup, importBackup, validarBackup, getChavesCorrompidas, getUltimoBackup, registrarBackupFeito, temDadosGuardados, getSkusRepetidos, removerSkusRepetidos } from '../services/storage';
 import { PERIODOS, intervalos, calcularKpis, variacao, formatarDuracao } from '../utils/periodos';
 
-const fmtEur = (v) => `€ ${v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const DIAS_LEMBRETE_BACKUP = 7;
 
@@ -46,7 +45,8 @@ const calcularPainel = () => {
   const allPrints = getPrints();
 
   // Listas usadas pelos cartões (filtradas pelo período escolhido)
-  const bruto = { sales: getSales(), prints: allPrints };
+  // vendas saíram do FilamentFlow (06/12/2026): ficam no CRM e na planilha Vendas_Popzu
+  const bruto = { sales: [], prints: allPrints };
 
   // Impressões por mês (últimos 6 meses com dados)
   const monthMap = {};
@@ -107,7 +107,7 @@ const Dashboard = () => {
   // Cartões do topo: números do período escolhido e do período anterior (para a comparação)
   const { stats, anterior, descricaoAnterior } = useMemo(() => {
     const iv = intervalos(periodo);
-    const fns = { lucroVenda: getSaleProfit };
+    const fns = { lucroVenda: () => null };
     return {
       stats: calcularKpis(bruto, iv.atual, fns),
       anterior: iv.anterior ? calcularKpis(bruto, iv.anterior, fns) : null,
@@ -391,27 +391,21 @@ const Dashboard = () => {
 
       <div className="kpi-grade kpi-grade-3" style={{ marginBottom: '2rem' }}>
         <div className="glass-panel stat-card" style={{ padding: '1.25rem', borderLeft: '4px solid #00F0FF' }}>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.7rem', fontWeight: 600 }}>FATURADO</p>
-          <p className="kpi-valor" style={{ fontWeight: 700, color: '#00F0FF' }}>{fmtEur(stats.totalRevenue)}</p>
-          <p className="kpi-sub">{stats.totalSales} {stats.totalSales === 1 ? 'venda' : 'vendas'}</p>
-          {delta('totalRevenue')}
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.7rem', fontWeight: 600 }}>FILAMENTO USADO</p>
+          <p className="kpi-valor" style={{ fontWeight: 700, color: '#00F0FF' }}>{(stats.totalUsedGrams / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg</p>
+          <p className="kpi-sub">nas impressões do período</p>
+          {delta('totalUsedGrams', 'neutro')}
         </div>
-        <div className="glass-panel stat-card" style={{ padding: '1.25rem', borderLeft: `4px solid ${stats.totalProfit >= 0 ? '#10B981' : '#F87171'}` }}>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.7rem', fontWeight: 600 }} title="Só vendas com custo definido">LUCRO</p>
-          <p className="kpi-valor" style={{ fontWeight: 700, color: stats.totalProfit >= 0 ? '#10B981' : '#F87171' }}>{fmtEur(stats.totalProfit)}</p>
-          <p className="kpi-sub" title="Lucro ÷ faturado sem IVA das vendas com custo (mesma conta da aba Vendas)">
-            {stats.receitaComCustoSemIva > 0
-              ? `margem de ${(stats.totalProfit / stats.receitaComCustoSemIva * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`
-              : 'sem vendas com custo'}
-          </p>
-          {delta('totalProfit')}
+        <div className="glass-panel stat-card" style={{ padding: '1.25rem', borderLeft: '4px solid #8B5CF6' }}>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.7rem', fontWeight: 600 }}>TEMPO DE IMPRESSÃO</p>
+          <p className="kpi-valor" style={{ fontWeight: 700, color: '#8B5CF6' }}>{formatarDuracao(stats.totalTimeMinutes)}</p>
+          <p className="kpi-sub">somando as impressoras</p>
+          {delta('totalTimeMinutes', 'neutro')}
         </div>
         <div className="glass-panel stat-card" style={{ padding: '1.25rem', borderLeft: '4px solid #3B82F6' }}>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.7rem', fontWeight: 600 }}>IMPRESSÕES</p>
           <p className="kpi-valor" style={{ fontWeight: 700, color: '#3B82F6' }}>{stats.totalPrints.toLocaleString('pt-BR')}</p>
-          <p className="kpi-sub">
-            {(stats.totalUsedGrams / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg · {formatarDuracao(stats.totalTimeMinutes)}
-          </p>
+          <p className="kpi-sub">placas registradas</p>
           {delta('totalPrints')}
         </div>
       </div>

@@ -10,7 +10,6 @@ const navItems = [
   { id: 'proximas', label: 'Próximas impressões', icon: '📋' },
   { id: 'orcamento', label: 'Orçamento de venda', icon: '💰' },
   { id: 'estimativa', label: 'Estimativa de custo', icon: '🧮' },
-  { id: 'vendas', label: 'Vendas', icon: '🧾' },
 ];
 
 // No computador o menu fica fixo à esquerda; no celular (até 768px) vira uma barra no topo
