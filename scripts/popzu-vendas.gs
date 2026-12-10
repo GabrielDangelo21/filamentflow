@@ -803,6 +803,8 @@ var NOVOS_PRODUTOS = [
   { nome: 'Ichigo Kurosaki (Bleach)', depois: 'Sung Jin-Woo (Solo Leveling)', preco: 22, custo: 9.04, codigo: 'bleach-ichigo-kurosaki' },
   // 30/11/2026
   { nome: 'Godzilla (Godzilla)', depois: 'Ichigo Kurosaki (Bleach)', preco: 22, custo: 10.72, codigo: 'godzilla' },
+  // 10/12/2026
+  { nome: 'Godzilla Natal (Godzilla)', depois: 'Godzilla (Godzilla)', preco: 40, custo: 20.86, codigo: 'godzilla-natal' },
   // 29/11/2026: Site Popzu (Originais do Whale, coleção Geloof & traditie). Preço SEM IVA; preco/custo = Pequeno (70%),
   // precoGrande/custoGrande = Grande (100%). Sem código: figuras do site são impressas por encomenda, sem linha no Estoque.
   { nome: 'Virgin Mary', origem: 'Site Popzu', depois: 'The Elemental Dragon', preco: 9, precoGrande: 18, custo: 3.93, custoGrande: 8.22 },
